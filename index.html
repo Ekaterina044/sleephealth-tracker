@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SleepHealth - Мониторинг сна и здоровья</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #ffb6c1;
+            --primary-dark: #ff91a4;
+            --secondary: #ffe4e9;
+            --accent: #ff69b4;
+            --text: #5a3a4a;
+            --text-light: #8a6b7a;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --shadow: rgba(255, 182, 193, 0.2);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #fff5f7 0%, #ffeef2 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo i {
+            font-size: 32px;
+            color: var(--accent);
+        }
+        
+        .logo h1 {
+            font-size: 28px;
+            color: var(--text);
+        }
+        
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 25px var(--shadow);
+            border: 1px solid var(--primary);
+            transition: transform 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--secondary);
+        }
+        
+        .card-title {
+            font-size: 20px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-title i {
+            color: var(--accent);
+        }
+        
+        .main-card {
+            grid-column: span 2;
+        }
+        
+        .sleep-score {
+            font-size: 64px;
+            font-weight: bold;
+            color: var(--accent);
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .score-label {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 18px;
+        }
+        
+        .progress-ring {
+            margin: 0 auto;
+            width: 200px;
+            height: 200px;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .metric {
+            background: var(--secondary);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        
+        .trend-up {
+            color: #4CAF50;
+        }
+        
+        .trend-down {
+            color: #f44336;
+        }
+        
+        .btn {
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 105, 180, 0.3);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--text);
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .sleep-phases {
+            display: flex;
+            height: 100px;
+            margin: 20px 0;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        
+        .phase {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .phase-deep { background: #8a2be2; }
+        .phase-rem { background: #ff69b4; }
+        .phase-light { background: #ffb6c1; }
+        .phase-awake { background: #ffe4e9; color: var(--text); }
+        
+        .recommendations {
+            margin-top: 20px;
+        }
+        
+        .recommendation {
+            background: var(--secondary);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .rec-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        .data-entry {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        label {
+            font-weight: bold;
+            color: var(--text);
+        }
+        
+        input, select, textarea {
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            background: white;
+            font-size: 16px;
+            color: var(--text);
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 10px;
+        }
+        
+        .tab {
+            padding: 10px 25px;
+            border-radius: 50px;
+            background: transparent;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .history-item {
+            background: var(--secondary);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-date {
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .history-score {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--primary);
+            color: var(--text-light);
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .main-card {
+                grid-column: span 1;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-moon"></i>
+                <h1>SleepHealth</h1>
+            </div>
+            <div class="user-profile">
+                <div class="avatar">АН</div>
+                <div>
+                    <h3>Анна Н.</h3>
+                    <p>Уровень сна: <strong>Хороший</strong></p>
+                </div>
+            </div>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="dashboard">Дашборд</button>
+            <button class="tab" data-tab="tracking">Отслеживание</button>
+            <button class="tab" data-tab="analytics">Аналитика</button>
+            <button class="tab" data-tab="history">История</button>
+        </div>
+        
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard">
+                <div class="card main-card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-bed"></i> Сегодняшний сон</h2>
+                        <span class="trend-up">+5% к вчерашнему</span>
+                    </div>
+                    <div class="sleep-score" id="sleepScore">87</div>
+                    <p class="score-label">Индекс качества сна</p>
+                    
+                    <div class="progress-ring">
+                        <canvas id="sleepChart"></canvas>
+                    </div>
+                    
+                    <div class="sleep-phases">
+                        <div class="phase phase-deep" style="flex: 2">
+                            <span>Глубокий</span>
+                            <span>2ч 15м</span>
+                        </div>
+                        <div class="phase phase-rem" style="flex: 1.5">
+                            <span>REM</span>
+                            <span>1ч 40м</span>
+                        </div>
+                        <div class="phase phase-light" style="flex: 3">
+                            <span>Легкий</span>
+                            <span>3ч 30м</span>
+                        </div>
+                        <div class="phase phase-awake" style="flex: 0.5">
+                            <span>Бодр.</span>
+                            <span>25м</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-heartbeat"></i> Показатели здоровья</h2>
+                    </div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-value">72</div>
+                            <div class="metric-label">Средний пульс</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">96%</div>
+                            <div class="metric-label">Кислород в крови</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">16</div>
+                            <div class="metric-label">Дыхание в мин</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">64</div>
+                            <div class="metric-label">Вариабельность пульса</div>
+                        </div>
+                    </div>
+                    <button class="btn"><i class="fas fa-plus"></i> Добавить показатели</button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-bell"></i> Рекомендации</h2>
+                    </div>
+                    <div class="recommendations">
+                        <div class="recommendation">
+                            <div class="rec-icon"><i class="fas fa-wine-glass-alt"></i></div>
+                            <div>
+                                <h4>Избегайте кофеина после 15:00</h4>
+                                <p>Кофеин может влиять на качество сна</p>
+                            </div>
+                        </div>
+                        <div class="recommendation">
+                            <div class="rec-icon"><i class="fas fa-temperature-low"></i></div>
+                            <div>
+                                <h4>Поддерживайте температуру 18-20°C</h4>
+                                <p>Оптимальная температура для сна</p>
+                            </div>
+                        </div>
+                        <div class="recommendation">
+                            <div class="rec-icon"><i class="fas fa-clock"></i></div>
+                            <div>
+                                <h4>Ложитесь спать до 23:00</h4>
+                                <p>Регулярное время отхода ко сну улучшает его качество</p>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline"><i class="fas fa-lightbulb"></i> Все рекомендации</button>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-chart-line"></i> Недельная статистика</h2>
+                    </div>
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-value">7ч 24м</div>
+                            <div class="metric-label">Средняя продолжительность</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">85</div>
+                            <div class="metric-label">Средний индекс сна</div>
+                        </div>
+                    </div>
+                    <div style="height: 200px; margin-top: 20px;">
+                        <canvas id="weekChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="tracking" class="tab-content">
+            <div class="dashboard">
+                <div class="card main-card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-edit"></i> Добавить запись о сне</h2>
+                    </div>
+                    <div class="data-entry">
+                        <div class="input-group">
+                            <label>Дата сна</label>
+                            <input type="date" id="sleepDate" value="2023-10-15">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Время отхода ко сну</label>
+                            <input type="time" id="bedtime" value="23:30">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Время пробуждения</label>
+                            <input type="time" id="waketime" value="07:15">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Качество сна (1-10)</label>
+                            <input type="range" id="quality" min="1" max="10" value="8">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>1 (Плохо)</span>
+                                <span id="qualityValue">8</span>
+                                <span>10 (Отлично)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Факторы, повлиявшие на сон</label>
+                            <select id="factors" multiple style="height: 100px;">
+                                <option value="stress">Стресс</option>
+                                <option value="caffeine" selected>Кофеин вечером</option>
+                                <option value="alcohol">Алкоголь</option>
+                                <option value="latefood">Поздний прием пищи</option>
+                                <option value="screentime">Экран перед сном</option>
+                                <option value="noise">Шум</option>
+                                <option value="temperature">Температура</option>
+                                <option value="exercise">Физические нагрузки</option>
+                            </select>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Заметки</label>
+                            <textarea id="notes" placeholder="Опишите, как вы спали..."></textarea>
+                        </div>
+                        
+                        <button class="btn" id="saveSleep"><i class="fas fa-save"></i> Сохранить запись</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-heart"></i> Показатели здоровья</h2>
+                    </div>
+                    <div class="data-entry">
+                        <div class="input-group">
+                            <label>Пульс (уд/мин)</label>
+                            <input type="number" id="heartRate" placeholder="70">
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Кровяное давление</label>
+                            <div style="display: flex; gap: 10px;">
+                                <input type="number" id="pressureSystolic" placeholder="120" style="flex: 1;">
+                                <span style="align-self: center;">/</span>
+                                <input type="number" id="pressureDiastolic" placeholder="80" style="flex: 1;">
+                            </div>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Уровень стресса (1-10)</label>
+                            <input type="range" id="stressLevel" min="1" max="10" value="5">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>1 (Низкий)</span>
+                                <span id="stressValue">5</span>
+                                <span>10 (Высокий)</span>
+                            </div>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Шаги за день</label>
+                            <input type="number" id="steps" placeholder="10000">
+                        </div>
+                        
+                        <button class="btn" id="saveHealth"><i class="fas fa-heartbeat"></i> Сохранить показатели</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="analytics" class="tab-content">
+            <div class="dashboard">
+                <div class="card main-card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-chart-bar"></i> Аналитика сна за месяц</h2>
+                    </div>
+                    <div style="height: 300px; margin-top: 20px;">
+                        <canvas id="monthChart"></canvas>
+                    </div>
+                    <div class="metrics" style="margin-top: 30px;">
+                        <div class="metric">
+                            <div class="metric-value trend-up">+12%</div>
+                            <div class="metric-label">Улучшение за месяц</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">23:42</div>
+                            <div class="metric-label">Среднее время отхода</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">7:18</div>
+                            <div class="metric-label">Среднее пробуждение</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">84</div>
+                            <div class="metric-label">Средний индекс</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-brain"></i> Взаимосвязи</h2>
+                    </div>
+                    <p style="margin-bottom: 20px;">Факторы, влияющие на ваш сон:</p>
+                    
+                    <div class="recommendation">
+                        <div class="rec-icon"><i class="fas fa-mug-hot"></i></div>
+                        <div>
+                            <h4>Кофеин после 16:00</h4>
+                            <p>Снижает качество сна на 15%</p>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation">
+                        <div class="rec-icon"><i class="fas fa-walking"></i></div>
+                        <div>
+                            <h4>Более 8000 шагов</h4>
+                            <p>Улучшает качество сна на 10%</p>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation">
+                        <div class="rec-icon"><i class="fas fa-moon"></i></div>
+                        <div>
+                            <h4>Отход до 23:00</h4>
+                            <p>Увеличивает глубокий сон на 20%</p>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-outline" style="margin-top: 20px;">
+                        <i class="fas fa-download"></i> Экспорт данных
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="history" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-history"></i> История сна</h2>
+                </div>
+                
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">14 октября 2023</div>
+                        <div>Продолжительность: 7ч 45м | Глубокий сон: 2ч 10м</div>
+                    </div>
+                    <div class="history-score">89</div>
+                </div>
+                
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">13 октября 2023</div>
+                        <div>Продолжительность: 6ч 50м | Глубокий сон: 1ч 45м</div>
+                    </div>
+                    <div class="history-score">82</div>
+                </div>
+                
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">12 октября 2023</div>
+                        <div>Продолжительность: 8ч 10м | Глубокий сон: 2ч 30м</div>
+                    </div>
+                    <div class="history-score">91</div>
+                </div>
+                
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">11 октября 2023</div>
+                        <div>Продолжительность: 7ч 20м | Глубокий сон: 2ч 00м</div>
+                    </div>
+                    <div class="history-score">85</div>
+                </div>
+                
+                <div class="history-item">
+                    <div>
+                        <div class="history-date">10 октября 2023</div>
+                        <div>Продолжительность: 6ч 30м | Глубокий сон: 1ч 30м</div>
+                    </div>
+                    <div class="history-score">78</div>
+                </div>
+                
+                <button class="btn btn-outline" style="width: 100%; margin-top: 20px;">
+                    <i class="fas fa-calendar-alt"></i> Загрузить больше записей
+                </button>
+            </div>
+        </div>
+        
+        <footer>
+            <p>SleepHealth &copy; 2023 | Мониторинг сна и здоровья | Версия 1.0</p>
+            <p style="margin-top: 10px; font-size: 14px;">
+                <i class="fas fa-shield-alt"></i> Ваши данные защищены и не передаются третьим лицам
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            // Инициализация графиков
+            initCharts();
+            
+            // Инициализация вкладок
+            initTabs();
+            
+            // Инициализация слайдеров
+            initSliders();
+            
+            // Инициализация кнопок сохранения
+            initSaveButtons();
+            
+            // Загрузка данных из localStorage
+            loadSavedData();
+        });
+        
+        function initCharts() {
+            // Круговой график качества сна
+            const sleepCtx = document.getElementById('sleepChart').getContext('2d');
+            const sleepScore = parseInt(document.getElementById('sleepScore').textContent);
+            
+            new Chart(sleepCtx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [sleepScore, 100 - sleepScore],
+                        backgroundColor: ['#ff69b4', '#ffe4e9'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '75%',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+            
+            // График недельной статистики
+            const weekCtx = document.getElementById('weekChart').getContext('2d');
+            new Chart(weekCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                    datasets: [{
+                        label: 'Индекс сна',
+                        data: [82, 85, 78, 89, 87, 90, 87],
+                        borderColor: '#ff69b4',
+                        backgroundColor: 'rgba(255, 105, 180, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 70,
+                            max: 100
+                        }
+                    }
+                }
+            });
+            
+            // График месячной статистики
+            const monthCtx = document.getElementById('monthChart').getContext('2d');
+            new Chart(monthCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['1-7 окт', '8-14 окт', '15-21 окт', '22-28 окт'],
+                    datasets: [
+                        {
+                            label: 'Средний индекс сна',
+                            data: [78, 82, 85, 87],
+                            backgroundColor: '#ffb6c1',
+                            borderColor: '#ff69b4',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Средняя продолжительность (ч)',
+                            data: [6.8, 7.2, 7.5, 7.8],
+                            backgroundColor: 'rgba(255, 182, 193, 0.5)',
+                            borderColor: '#ff91a4',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+        
+        function initTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Убираем активный класс у всех вкладок
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // Добавляем активный класс к текущей вкладке
+                    tab.classList.add('active');
+                    
+                    // Показываем соответствующий контент
+                    const tabId = tab.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        }
+        
+        function initSliders() {
+            const qualitySlider = document.getElementById('quality');
+            const qualityValue = document.getElementById('qualityValue');
+            
+            qualitySlider.addEventListener('input', function() {
+                qualityValue.textContent = this.value;
+            });
+            
+            const stressSlider = document.getElementById('stressLevel');
+            const stressValue = document.getElementById('stressValue');
+            
+            stressSlider.addEventListener('input', function() {
+                stressValue.textContent = this.value;
+            });
+        }
+        
+        function initSaveButtons() {
+            document.getElementById('saveSleep').addEventListener('click', function() {
+                const sleepDate = document.getElementById('sleepDate').value;
+                const bedtime = document.getElementById('bedtime').value;
+                const waketime = document.getElementById('waketime').value;
+                const quality = document.getElementById('quality').value;
+                const notes = document.getElementById('notes').value;
+                
+                // Сохраняем в localStorage
+                const sleepEntry = {
+                    date: sleepDate,
+                    bedtime: bedtime,
+                    waketime: waketime,
+                    quality: quality,
+                    notes: notes,
+                    timestamp: new Date().toISOString()
+                };
+                
+                let sleepHistory = JSON.parse(localStorage.getItem('sleepHistory') || '[]');
+                sleepHistory.unshift(sleepEntry);
+                localStorage.setItem('sleepHistory', JSON.stringify(sleepHistory.slice(0, 50))); // Храним последние 50 записей
+                
+                alert('Запись о сне сохранена!');
+                
+                // Обновляем историю на странице
+                updateHistoryDisplay();
+            });
+            
+            document.getElementById('saveHealth').addEventListener('click', function() {
+                const heartRate = document.getElementById('heartRate').value;
+                const pressureSystolic = document.getElementById('pressureSystolic').value;
+                const pressureDiastolic = document.getElementById('pressureDiastolic').value;
+                const stressLevel = document.getElementById('stressLevel').value;
+                const steps = document.getElementById('steps').value;
+                
+                const healthEntry = {
+                    heartRate: heartRate,
+                    pressure: `${pressureSystolic}/${pressureDiastolic}`,
+                    stressLevel: stressLevel,
+                    steps: steps,
+                    timestamp: new Date().toISOString()
+                };
+                
+                let healthHistory = JSON.parse(localStorage.getItem('healthHistory') || '[]');
+                healthHistory.unshift(healthEntry);
+                localStorage.setItem('healthHistory', JSON.stringify(healthHistory.slice(0, 50)));
+                
+                alert('Показатели здоровья сохранены!');
+            });
+        }
+        
+        function loadSavedData() {
+            // Загружаем сохраненные данные при необходимости
+            const sleepHistory = JSON.parse(localStorage.getItem('sleepHistory') || '[]');
+            const healthHistory = JSON.parse(localStorage.getItem('healthHistory') || '[]');
+            
+            if (sleepHistory.length > 0) {
+                console.log('Загружено записей о сне:', sleepHistory.length);
+            }
+            
+            if (healthHistory.length > 0) {
+                console.log('Загружено записей о здоровье:', healthHistory.length);
+            }
+        }
+        
+        function updateHistoryDisplay() {
+            // Здесь можно добавить код для обновления отображения истории
+            console.log('История обновлена');
+        }
+        
+        // Функция для расчета индекса сна на основе введенных данных
+        function calculateSleepScore(bedtime, waketime, quality, factors) {
+            // Простой алгоритм расчета
+            let score = 50;
+            
+            // Расчет продолжительности сна
+            const bedTime = new Date(`2000-01-01T${bedtime}`);
+            const wakeTime = new Date(`2000-01-01T${waketime}`);
+            
+            if (wakeTime < bedTime) {
+                wakeTime.setDate(wakeTime.getDate() + 1);
+            }
+            
+            const durationMs = wakeTime - bedTime;
+            const durationHours = durationMs / (1000 * 60 * 60);
+            
+            // Влияние продолжительности
+            if (durationHours >= 7 && durationHours <= 9) {
+                score += 20;
+            } else if (durationHours >= 6 && durationHours < 7) {
+                score += 10;
+            } else if (durationHours > 9 && durationHours <= 10) {
+                score += 10;
+            } else {
+                score -= 10;
+            }
+            
+            // Влияние качества
+            score += (parseInt(quality) - 5) * 3;
+            
+            // Влияние факторов
+            const negativeFactors = ['stress', 'caffeine', 'alcohol', 'latefood', 'screentime'];
+            let negativeCount = 0;
+            
+            factors.forEach(factor => {
+                if (negativeFactors.includes(factor)) {
+                    negativeCount++;
+                }
+            });
+            
+            score -= negativeCount * 5;
+            
+            // Ограничение от 0 до 100
+            return Math.min(100, Math.max(0, score));
+        }
+        
+        // Добавляем функционал для расчета при сохранении
+        document.getElementById('saveSleep').addEventListener('click', function() {
+            const bedtime = document.getElementById('bedtime').value;
+            const waketime = document.getElementById('waketime').value;
+            const quality = document.getElementById('quality').value;
+            
+            // Получаем выбранные факторы
+            const factorSelect = document.getElementById('factors');
+            const selectedFactors = Array.from(factorSelect.selectedOptions).map(option => option.value);
+            
+            // Рассчитываем индекс сна
+            const calculatedScore = calculateSleepScore(bedtime, waketime, quality, selectedFactors);
+            
+            // Обновляем отображение индекса сна
+            document.getElementById('sleepScore').textContent = Math.round(calculatedScore);
+            
+            // Обновляем график
+            initCharts();
+        });
+    </script>
+</body>
+</html>
